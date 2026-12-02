@@ -29,8 +29,10 @@ struct DashboardView: View {
 
                 RecentActivityPanel()
 
-                if !viewModel.archives.isEmpty {
-                    SessionArchivesCard(archives: viewModel.archives)
+                if !viewModel.items.isEmpty {
+                    SessionArchivesCard(items: viewModel.items) { itemID in
+                        appState.openInExplorer(itemID: itemID)
+                    }
                 }
             }
             .padding(RARTheme.Layout.screenPadding)

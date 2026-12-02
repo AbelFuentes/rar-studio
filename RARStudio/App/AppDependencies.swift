@@ -8,9 +8,11 @@ import Foundation
 struct AppDependencies: Sendable {
     let archivePicker: any ArchiveSelectionProviding
     let importArchives: ImportArchivesUseCase
+    let archiveInspector: any ArchiveInspecting
 
     static let live = AppDependencies(
         archivePicker: OpenPanelArchivePicker(),
-        importArchives: ImportArchivesUseCase()
+        importArchives: ImportArchivesUseCase(),
+        archiveInspector: LSARArchiveInspector()
     )
 }

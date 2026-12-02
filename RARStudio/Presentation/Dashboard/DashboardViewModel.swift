@@ -3,28 +3,33 @@ import Observation
 
 /// State and actions for the dashboard screen.
 ///
-/// Knows nothing about SwiftUI: archives are added through plain methods, which
-/// keeps the model testable and ready for asynchronous extraction work.
+/// Archives live in the shared `ArchiveLibrary`; this model only handles the
+/// import workflow and exposes the session counters.
+@MainActor
 @Observable
 final class DashboardViewModel {
     private let picker: any ArchiveSelectionProviding
     private let importArchives: ImportArchivesUseCase
+    let library: ArchiveLibrary
 
-    private(set) var archives: [Archive] = []
     private(set) var isSelectingArchives = false
 
     init(
         picker: any ArchiveSelectionProviding,
-        importArchives: ImportArchivesUseCase = ImportArchivesUseCase()
+        importArchives: ImportArchivesUseCase = ImportArchivesUseCase(),
+        library: ArchiveLibrary
     ) {
         self.picker = picker
         self.importArchives = importArchives
+        self.library = library
     }
 
-    /// Archives selected in this session; extraction counters stay at zero until
-    /// the extraction engine exists.
+    var items: [ArchiveLibrary.Item] { library.items }
+
+    var archives: [Archive] { library.items.map(\.archive) }
+
     var statistics: ArchiveStatistics {
-        ArchiveStatistics(totalArchives: archives.count)
+        ArchiveStatistics(totalArchives: library.items.count)
     }
 
     /// Presents the native open panel and adds whatever the user selects.
@@ -41,22 +46,18 @@ final class DashboardViewModel {
         addArchives(at: urls)
     }
 
-    /// Filters the given files with `ImportArchivesUseCase` and appends new archives.
+    /// Filters the given files with `ImportArchivesUseCase` and adds them to the session.
     @MainActor
     func addArchives(at urls: [URL]) {
         let imported = importArchives(urls)
+        guard !imported.isEmpty else { return }
 
-        let existingURLs = Set(archives.map(\.url))
-        let newArchives = imported.filter { !existingURLs.contains($0.url) }
-
-        guard !newArchives.isEmpty else { return }
-
-        archives.append(contentsOf: newArchives)
-        AppLog.importFlow.info("Added \(newArchives.count, privacy: .public) archive(s) to the session")
+        let added = library.add(imported)
+        AppLog.importFlow.info("Added \(added.count, privacy: .public) archive item(s) to the session")
     }
 
     @MainActor
     func clearArchives() {
-        archives.removeAll()
+        library.removeAll()
     }
 }

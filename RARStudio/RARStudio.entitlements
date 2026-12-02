@@ -2,9 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>com.apple.security.app-sandbox</key>
-	<true/>
-	<key>com.apple.security.files.user-selected.read-write</key>
-	<true/>
+	<!--
+	App Sandbox is intentionally disabled for this build of RAR Studio.
+
+	Archive inspection runs the user's own `lsar` binary, which lives outside the
+	app bundle (Homebrew's /opt/homebrew/bin or /usr/local/bin). A sandboxed app
+	cannot execute or even read such a binary without a user-granted exception, so
+	enabling the sandbox would make every inspection fail with "lsar not found".
+	The app still only reads files the user explicitly selects (NSOpenPanel or
+	drag & drop) and never writes to archives.
+	-->
 </dict>
 </plist>

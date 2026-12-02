@@ -1,21 +1,43 @@
 import SwiftUI
 
-/// Placeholder destination for archive inspection.
+/// Archive Explorer: archive selector, hierarchical contents and details.
 struct ExplorerView: View {
+    @Environment(AppState.self) private var appState
+
     var body: some View {
-        PlaceholderScreen(
-            title: "Archive Explorer",
-            subtitle: "Inspect archive contents without extracting",
-            systemImage: "archivebox",
-            message: "Open an archive to browse its folder tree, preview entries and choose individual files to extract.",
-            plannedFeatures: [
-                "Tree visualization of archive contents",
-                "Selective extraction of files and folders",
-                "Multipart RAR detection and handling",
-                "Password-protected archive support"
-            ],
-            footnote: "Archive inspection will be built on the unar and lsar command-line tools in a later mission. Nothing is read from disk yet."
-        )
+        @Bindable var viewModel = appState.explorer
+
+        VStack(alignment: .leading, spacing: RARTheme.Spacing.md) {
+            ExplorerHeader(viewModel: viewModel)
+
+            HStack(alignment: .top, spacing: RARTheme.Spacing.md) {
+                ArchiveSelectorPanel(viewModel: viewModel)
+                    .frame(width: 226)
+                    .frame(maxHeight: .infinity)
+
+                ArchiveTreePanel(viewModel: viewModel)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                EntryDetailsPanel(viewModel: viewModel)
+                    .frame(width: 244)
+                    .frame(maxHeight: .infinity)
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .padding(RARTheme.Layout.screenPadding)
+        .task { viewModel.synchronize() }
+        .onChange(of: viewModel.selectedItemID) { _, _ in viewModel.synchronize() }
+        .onChange(of: viewModel.selectedItem?.inspection?.id) { _, _ in viewModel.synchronize() }
+        .onChange(of: viewModel.items.map(\.id)) { _, _ in viewModel.synchronize() }
+        .onChange(of: viewModel.searchQuery) { _, _ in viewModel.applySearch() }
+        .sheet(isPresented: $viewModel.isPasswordPromptPresented) {
+            PasswordPromptSheet(
+                archiveName: viewModel.selectedItem?.name ?? "Archive",
+                errorMessage: viewModel.passwordErrorMessage,
+                onSubmit: { viewModel.submitPassword($0) },
+                onCancel: { viewModel.cancelPasswordPrompt() }
+            )
+        }
     }
 }
 
@@ -23,7 +45,8 @@ struct ExplorerView: View {
     ZStack {
         GlassBackground()
         ExplorerView()
+            .environment(AppState())
     }
-    .frame(width: 900, height: 620)
+    .frame(width: 1080, height: 720)
     .preferredColorScheme(.dark)
 }

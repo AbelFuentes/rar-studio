@@ -29,10 +29,10 @@ struct OpenPanelArchivePicker: ArchiveSelectionProviding {
 
         AppLog.importFlow.debug("Open panel returned \(panel.urls.count, privacy: .public) selection(s)")
 
+        // The panel's sandbox extension lasts for the app's lifetime; the library
+        // keeps it open for the session instead of stopping it here.
         return panel.urls.filter { url in
-            SecurityScopedAccess.withAccess(to: url) { accessibleURL in
-                FileManager.default.isReadableFile(atPath: accessibleURL.path)
-            }
+            FileManager.default.isReadableFile(atPath: url.path)
         }
     }
 

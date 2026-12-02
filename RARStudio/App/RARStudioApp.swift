@@ -5,6 +5,7 @@ import SwiftUI
 /// `AppState` is created once per scene and injected into the environment, so every
 /// screen observes the same navigation state and the same dashboard view model.
 @main
+@MainActor
 struct RARStudioApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
@@ -16,6 +17,11 @@ struct RARStudioApp: App {
                 .environment(appState)
                 .preferredColorScheme(.dark)
                 .frame(minWidth: 900, minHeight: 620)
+                .task {
+                    #if DEBUG
+                    appState.loadLaunchArchivesIfRequested()
+                    #endif
+                }
         }
         .defaultSize(width: 1180, height: 760)
         .windowResizability(.contentMinSize)

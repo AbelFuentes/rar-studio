@@ -6,4 +6,5 @@ enum AppLog {
 
     static let app = Logger(subsystem: subsystem, category: "app")
     static let importFlow = Logger(subsystem: subsystem, category: "import")
+    static let inspection = Logger(subsystem: subsystem, category: "inspection")
 }

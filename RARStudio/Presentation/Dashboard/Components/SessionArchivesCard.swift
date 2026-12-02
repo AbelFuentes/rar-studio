@@ -1,72 +1,109 @@
 import SwiftUI
 
-/// Archives added in the current session.
-///
-/// This is transient UI state: nothing is read from or written to the archives,
-/// and the files are not persisted between launches.
+/// Archives added in the current session with their inspection status.
 struct SessionArchivesCard: View {
-    let archives: [Archive]
+    let items: [ArchiveLibrary.Item]
+    let onOpen: (UUID) -> Void
 
     var body: some View {
         GlassCard(
             title: "Archives in this session",
-            subtitle: "\(archives.count) file\(archives.count == 1 ? "" : "s") ready for a future extraction"
+            subtitle: "\(items.count) file\(items.count == 1 ? "" : "s") · inspected with lsar, never extracted"
         ) {
             VStack(spacing: 0) {
-                ForEach(Array(archives.enumerated()), id: \.element.id) { index, archive in
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     if index > 0 {
                         Divider().overlay(RARColor.stroke)
                     }
 
-                    row(for: archive)
+                    row(for: item)
                 }
             }
         }
     }
 
-    private func row(for archive: Archive) -> some View {
+    private func row(for item: ArchiveLibrary.Item) -> some View {
         HStack(spacing: RARTheme.Spacing.sm) {
             Image(systemName: "doc.zipper")
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(RARColor.accent)
                 .frame(width: 20)
 
-            Text(archive.displayName)
-                .font(RARTheme.Typography.mono)
-                .foregroundStyle(RARColor.textPrimary)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name)
+                    .font(RARTheme.Typography.mono)
+                    .foregroundStyle(RARColor.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+
+                HStack(spacing: RARTheme.Spacing.xs) {
+                    if let size = item.byteSize {
+                        Text(size.formattedByteCount)
+                            .font(RARTheme.Typography.caption)
+                            .foregroundStyle(RARColor.textTertiary)
+                    }
+
+                    if item.isMultipart {
+                        Text("MULTIPART · \(item.volumes.count) VOLUMES")
+                            .font(.system(size: 9, weight: .bold))
+                            .tracking(0.5)
+                            .foregroundStyle(RARColor.secondary)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background { Capsule().fill(RARColor.secondary.opacity(0.16)) }
+                    }
+
+                    if let inspection = item.inspection {
+                        Text("\(inspection.entries.count) entries")
+                            .font(RARTheme.Typography.caption)
+                            .foregroundStyle(RARColor.textTertiary)
+                    }
+                }
+            }
 
             Spacer(minLength: RARTheme.Spacing.sm)
 
-            if archive.isMultipartVolume {
-                Text("MULTIPART")
-                    .font(.system(size: 9, weight: .bold))
-                    .tracking(0.6)
-                    .foregroundStyle(RARColor.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background { Capsule().fill(RARColor.secondary.opacity(0.16)) }
-            }
+            InspectionStatusBadge(status: item.status)
 
-            Text("Not extracted")
-                .font(RARTheme.Typography.caption)
-                .foregroundStyle(RARColor.textTertiary)
+            Button {
+                onOpen(item.id)
+            } label: {
+                Image(systemName: "chevron.right.circle")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(RARColor.textSecondary)
+            }
+            .buttonStyle(.plain)
+            .help("Open in Archive Explorer")
+            .accessibilityIdentifier("session.open.\(item.name)")
+            .accessibilityLabel("Open \(item.name) in Archive Explorer")
         }
         .padding(.vertical, RARTheme.Spacing.xs)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
 
 #Preview {
     ZStack {
         GlassBackground()
-        SessionArchivesCard(archives: [
-            Archive(url: URL(fileURLWithPath: "/Users/example/Downloads/Photos.rar")),
-            Archive(url: URL(fileURLWithPath: "/Users/example/Downloads/Backup.part1.rar"))
-        ])
+        SessionArchivesCard(
+            items: [
+                ArchiveLibrary.Item(
+                    id: UUID(),
+                    archive: Archive(url: URL(fileURLWithPath: "/Users/example/Downloads/Photos.rar")),
+                    name: "Photos.rar",
+                    role: .singleArchive,
+                    volumes: [URL(fileURLWithPath: "/Users/example/Downloads/Photos.rar")],
+                    missingVolumes: [],
+                    byteSize: 12_400_000,
+                    status: .inspected,
+                    inspection: nil,
+                    lastInspectedAt: Date()
+                )
+            ],
+            onOpen: { _ in }
+        )
         .padding(28)
     }
-    .frame(width: 760, height: 320)
+    .frame(width: 760, height: 240)
     .preferredColorScheme(.dark)
 }
