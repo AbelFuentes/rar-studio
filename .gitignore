@@ -1,0 +1,55 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.Spotlight-V100
+.Trashes
+
+# Xcode
+build/
+DerivedData/
+*.xcodeproj/*.xcworkspace/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+timeline.xctimeline
+playground.xcworkspace
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+Package.resolved
+
+# Testing
+*.xcresult/
+TestResults/
+coverage/
+
+# Provisioning and signing (never commit credentials)
+*.mobileprovision
+*.p12
+*.cer
+*.key
+*.pem
+
+# Secrets and local configuration
+.env
+.env.*
+*.local.xcconfig
+Secrets.xcconfig
+*.secrets
+
+# Editors and OS tooling
+.idea/
+.vscode/
+*.swp
